@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+issueTrackerURL="https://github.com/"
+
+[[mods]]
+modId="travelfix_cataclysm_compat"
+version="1.0.1"
+displayName="TravelOptics x Cataclysm Compat Fix (extended)"
+authors="user + Claude"
+description='''
+Comprehensive coremod fixing T.O Magic 'n Extras references to Cataclysm
+classes/fields that were renamed or removed in Cataclysm 3.17+.
+Covers all 12 known broken references.
+v1.0.1: fixed transformer functions not explicitly returning classNode
+(was causing a logged ClassCastException on every transform, though the
+in-place bytecode mutations still appear to have applied regardless).
+'''
+
+[[dependencies.travelfix_cataclysm_compat]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.travelfix_cataclysm_compat]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="CLIENT"
