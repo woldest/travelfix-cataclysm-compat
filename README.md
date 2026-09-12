@@ -1,8 +1,8 @@
 # travelfix-cataclysm-compat
 
-A Forge 1.20.1 coremod that repairs **T.O Magic 'n Extras**
+A Forge 1.20.1 coremod that repairs **[T.O Magic 'n Extras](https://www.curseforge.com/minecraft/mc-mods/to-tweaks-irons-spells)**
 (`com.gametechbc.traveloptics`) references to
-**L_Ender's Cataclysm** classes/fields that were renamed or removed in
+**[L_Ender's Cataclysm](https://www.curseforge.com/minecraft/mc-mods/lendercataclysm)** classes/fields that were renamed or removed in
 Cataclysm 3.17+. T.O Magic 'n Extras was built against Cataclysm ~3.16;
 running it against a current Cataclysm (3.31+) throws
 `NoSuchMethodError`/`NoClassDefFoundError` on the affected classes without
@@ -81,7 +81,17 @@ build+verify):
 
 ## License
 
-MIT.
+MIT for this repository's own code — see `LICENSE`. Neither T.O Magic 'n
+Extras nor Cataclysm are bundled, modified in place, or redistributed in
+any form; both remain under their own licenses and must be downloaded
+separately from their own pages.
+
+- **Cataclysm** (by [mcl_ender](https://modrinth.com/user/mcl_ender), aka
+  L_Ender): source code is Creative Commons BY-NC-ND 4.0; all of
+  Cataclysm's assets (textures, models, sounds, etc.) are unlicensed —
+  all rights to them are reserved by mcl_ender.
+- **T.O Magic 'n Extras** (by GameTechBC): All Rights Reserved, unless
+  otherwise explicitly stated on the mod's page.
 
 ## How this was made
 
