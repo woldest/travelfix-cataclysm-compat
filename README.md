@@ -70,6 +70,22 @@ time — since every target is `optional: true`, this fails silently rather
 than crashing the game; the underlying `NoSuchMethodError` would then
 resurface at runtime for whichever call site changed again.
 
+## Related
+
+Part of a small set of Forge 1.20.1 mixin/coremod fixes for the same
+modpack, published the same way (AI-assisted, decompiled-read, human
+build+verify):
+
+- [battlemusicfix](http://localhost:3300/Illya_Chepehin/battlemusicfix) — Battle Music crash + ReactiveMusic compat
+- [bsm-epicfight-compat](http://localhost:3300/Illya_Chepehin/bsm-epicfight-compat) — Epic Fight - Better Skill Menu vs modern Epic Fight
+
 ## License
 
 MIT.
+
+## How this was made
+
+This mod's code was written with AI assistance (an agentic coding
+workflow) from a decompiled read of both jars, then built, deployed, and
+verified in-game by a human before being published here. If something
+doesn't work as described, please open an issue.
