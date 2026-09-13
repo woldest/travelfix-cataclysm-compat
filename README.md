@@ -76,8 +76,8 @@ Part of a small set of Forge 1.20.1 mixin/coremod fixes for the same
 modpack, published the same way (AI-assisted, decompiled-read, human
 build+verify):
 
-- [battlemusicfix](http://localhost:3300/Illya_Chepehin/battlemusicfix) — Battle Music crash + ReactiveMusic compat
-- [bsm-epicfight-compat](http://localhost:3300/Illya_Chepehin/bsm-epicfight-compat) — Epic Fight - Better Skill Menu vs modern Epic Fight
+- [battlemusicfix](https://github.com/woldest/battlemusicfix) — Battle Music crash + ReactiveMusic compat
+- [bsm-epicfight-compat](https://github.com/woldest/bsm-epicfight-compat) — Epic Fight - Better Skill Menu vs modern Epic Fight
 
 ## License
 
