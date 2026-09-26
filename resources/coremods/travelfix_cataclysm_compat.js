@@ -3,7 +3,7 @@
 // Repairs broken class/field references left behind by Cataclysm 3.17+ API
 // changes (T.O Magic 'n Extras was built against Cataclysm ~3.16).
 //
-// Covers all 12 known broken references.
+// Covers all 14 known broken references.
 // ────────────────────────────────────────────────────────────────────────────
 
 function initializeCoreMod() {
@@ -57,6 +57,34 @@ function initializeCoreMod() {
         };
     }
 
+    function modParticleOnly(name) {
+        targets[name.replace(/\./g, '_') + '_fix'] = {
+            'target': { 'type': 'CLASS', 'name': name },
+            'optional': true,
+            'transformer': function(classNode) { fixModParticleFields(classNode); return classNode; }
+        };
+    }
+
+    function simpleAndLaserBeam(name) {
+        targets[name.replace(/\./g, '_') + '_fix'] = {
+            'target': { 'type': 'CLASS', 'name': name },
+            'optional': true,
+            'transformer': function(classNode) {
+                remapClass(classNode);
+                fixLaserBeamEntity(classNode);
+                return classNode;
+            }
+        };
+    }
+
+    function laserBeamOnly(name) {
+        targets[name.replace(/\./g, '_') + '_fix'] = {
+            'target': { 'type': 'CLASS', 'name': name },
+            'optional': true,
+            'transformer': function(classNode) { fixLaserBeamEntity(classNode); return classNode; }
+        };
+    }
+
     // -- simple string-remap only --
     simple('com.gametechbc.traveloptics.entity.projectiles.maelstrom_trident_phantom.MaelstromTridentPhantomEntity');
     simple('com.gametechbc.traveloptics.entity.projectiles.overflow.FloodPoolEntity');
@@ -69,7 +97,7 @@ function initializeCoreMod() {
     simple('com.gametechbc.traveloptics.entity.extended_projectiles.ExtendedAbyssBlastEntity');
     simple('com.gametechbc.traveloptics.entity.mobs.nightwarden_boss.NightwardenReturnHomeHandler');
     simple('com.gametechbc.traveloptics.item.bossweapon.cursedwraithblade.CursedWraithbladeLevelTwoItem');
-    simple('com.gametechbc.traveloptics.item.bossweapon.mechanized_wraithblade.MechanizedWraithbladeItem');
+    simpleAndLaserBeam('com.gametechbc.traveloptics.item.bossweapon.mechanized_wraithblade.MechanizedWraithbladeItem');
     simple('com.gametechbc.traveloptics.spells.aqua.SerpentideSpell');
     simple('com.gametechbc.traveloptics.entity.projectiles.aqua_trident.EternalMaelstromTridentEntity');
     simple('com.gametechbc.traveloptics.entity.projectiles.aqua_vortex.AquaVortexEntity');
@@ -91,6 +119,26 @@ function initializeCoreMod() {
 
     // -- CMConfig only --
     cmConfigOnly('com.gametechbc.traveloptics.entity.extended_projectiles.ExtendedWitherHowitzerEntity');
+
+    // -- ModParticle.SANDSTORM field removed, renamed to DESERT_GLYPH --
+    // (25Sep2026 - discovered via a live crash-report, NoSuchFieldError on
+    // holding right-click with Scourge of the Sands. All 4 level variants
+    // carry their own copy of the same massEffectParticle()-style code.)
+    modParticleOnly('com.gametechbc.traveloptics.item.bossweapon.scourgeofthesands.ScourgeOfTheSandsItem');
+    modParticleOnly('com.gametechbc.traveloptics.item.bossweapon.scourgeofthesands.ScourgeOfTheSandsLevelOneItem');
+    modParticleOnly('com.gametechbc.traveloptics.item.bossweapon.scourgeofthesands.ScourgeOfTheSandsLevelTwoItem');
+    modParticleOnly('com.gametechbc.traveloptics.item.bossweapon.scourgeofthesands.ScourgeOfTheSandsLevelThreeItem');
+
+    // -- Laser_Beam_Entity ctor only (direction doubles -> Vec3) --
+    // (26Sep2026 - discovered via a live crash-report, NoSuchMethodError on
+    // Mechanized Wraithblade's right-click laser. MechanizedWraithbladeItem
+    // itself is registered above via simpleAndLaserBeam - these 3 are the
+    // other call sites found by scanning the whole T.O. jar for any class
+    // referencing Laser_Beam_Entity, so they're fixed proactively rather
+    // than waiting for their own separate crash reports.)
+    laserBeamOnly('com.gametechbc.traveloptics.item.armor.MechanizedExoskeletonArmorItem');
+    laserBeamOnly('com.gametechbc.traveloptics.spells.lightning.ArcaneArtillerySpell');
+    laserBeamOnly('com.gametechbc.traveloptics.spells.lightning.RapidLaserSpell');
 
     // -- RingParticle only --
     targets['nightwarden_boss_ring_fix'] = {
@@ -274,6 +322,161 @@ function fixCMConfigFields(classNode) {
                     ASMAPI.log('INFO', 'TravelFix: stubbed removed CMConfig field ' + node.name + ' in ' + classNode.name);
                 }
             }
+        }
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 3b) ModParticle.SANDSTORM -> ModParticle.DESERT_GLYPH
+//    SANDSTORM was removed outright (confirmed via javap on the installed
+//    Cataclysm 3.31 jar - no field of that name exists anywhere in
+//    ModParticle any more). Unlike the CMConfig case there's no safe
+//    "neutral default" for a particle - the field is read straight into a
+//    ParticleOptions argument for world.spawnParticle(), so the replacement
+//    has to be another real RegistryObject<SimpleParticleType> field of the
+//    same erased type (generics erase to plain RegistryObject, so any
+//    other SimpleParticleType field is binary-compatible here without
+//    touching the surrounding .get()/spawnParticle() call at all).
+//    DESERT_GLYPH was picked deliberately, not arbitrarily: it's already
+//    the particle Cataclysm's OWN Ancient_Desert_Stele_Entity uses - the
+//    exact entity Scourge of the Sands' own ability spawns
+//    (spawnDesertSteleAtPosition -> new Ancient_Desert_Stele_Entity) - so
+//    this keeps the weapon's charge-up burst visually in the same desert-
+//    glyph family as the stele it's charging up to summon, rather than
+//    picking a generic/unrelated dust effect.
+// ────────────────────────────────────────────────────────────────────────────
+var OLD_MODPARTICLE = 'com/github/L_Ender/cataclysm/init/ModParticle';
+var MODPARTICLE_FIELD_RENAMES = {
+    'SANDSTORM': 'DESERT_GLYPH'
+};
+
+function fixModParticleFields(classNode) {
+    if (classNode == null || typeof classNode === 'undefined') return;
+    var ASMAPI = Java.type('net.minecraftforge.coremod.api.ASMAPI');
+
+    var methods = classNode.methods;
+    for (var m = 0; m < methods.size(); m++) {
+        var method = methods.get(m);
+        var insns = method.instructions;
+        for (var i = 0; i < insns.size(); i++) {
+            var node = insns.get(i);
+            if (node.getOpcode() === 178 && typeof node.owner === 'string' && node.owner === OLD_MODPARTICLE) { // GETSTATIC
+                if (MODPARTICLE_FIELD_RENAMES.hasOwnProperty(node.name)) {
+                    var newName = MODPARTICLE_FIELD_RENAMES[node.name];
+                    ASMAPI.log('INFO', 'TravelFix: ModParticle.' + node.name + ' -> ModParticle.' + newName + ' in ' + classNode.name);
+                    node.name = newName;
+                }
+            }
+        }
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 3c) Laser_Beam_Entity: last 3 doubles (direction) collapsed into one Vec3
+//    Old ctor: (EntityType;LivingEntity;DDDDDDFLevel;)V
+//    New ctor: (EntityType;LivingEntity;DDDLnet/minecraft/world/phys/Vec3;FLevel;)V
+//    (position x,y,z untouched - direction dx,dy,dz merged into one Vec3 arg)
+//    Confirmed via javap on the real installed Cataclysm 3.31 jar: the old
+//    10-arg ctor doesn't exist any more at all, only this new 8-arg one
+//    (plus 3 other overloads T.O. doesn't call).
+//    5 call sites across 4 classes, each computing the 3 direction doubles
+//    differently (plain Vec3 field read / scaled Vec3 field read / pre-
+//    stored double locals) - individually verified via javap -c, so each
+//    class has its own start-of-arg6 marker (opcode + local var index)
+//    rather than one blind generic scan. Strategy: for each occurrence of
+//    the old ctor call, scan backward for the class's marker instruction
+//    (closest one before the call = start of arg6), then walk forward a
+//    fixed, per-class instruction count (verified per site) to land right
+//    after arg8's last instruction - insert NEW Vec3+DUP before the start,
+//    INVOKESPECIAL Vec3.<init>(DDD)V right after the end, same insertion
+//    pattern as fixCircleLightningParticle above.
+// ────────────────────────────────────────────────────────────────────────────
+var OLD_LASER = 'com/github/L_Ender/cataclysm/entity/projectile/Laser_Beam_Entity';
+var OLD_LASER_DESC = '(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;DDDDDDFLnet/minecraft/world/level/Level;)V';
+var NEW_LASER_DESC = '(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;DDDLnet/minecraft/world/phys/Vec3;FLnet/minecraft/world/level/Level;)V';
+var VEC3_CLASS = 'net/minecraft/world/phys/Vec3';
+
+// op: 25=ALOAD, 24=DLOAD. varIdx: local var index used by the marker.
+// skip: instruction count spanning args 6+7+8 combined. repLen: how many
+// instructions make up ONE repetition of the marker pattern (the same
+// var/opcode combo repeats 3x back-to-back for patterns that re-read the
+// same Vec3 local three times - repLen lets the scan walk back past the
+// 2nd and 3rd repetitions to the TRUE start of arg6, not just the closest
+// occurrence to the invokespecial). All verified per class via javap -c
+// on the real installed jars.
+var LASER_ARG6_MARKERS = {
+    'com/gametechbc/traveloptics/item/bossweapon/mechanized_wraithblade/MechanizedWraithbladeItem': { op: 25, varIdx: 18, skip: 6,  repLen: 2 },
+    'com/gametechbc/traveloptics/spells/lightning/ArcaneArtillerySpell':                              { op: 25, varIdx: 14, skip: 15, repLen: 5 },
+    'com/gametechbc/traveloptics/spells/lightning/RapidLaserSpell':                                    { op: 25, varIdx: 5,  skip: 15, repLen: 5 },
+    'com/gametechbc/traveloptics/item/armor/MechanizedExoskeletonArmorItem':                           { op: 24, varIdx: 26, skip: 3,  repLen: 1 }
+};
+
+function fixLaserBeamEntity(classNode) {
+    if (classNode == null || typeof classNode === 'undefined') return;
+    var ASMAPI = Java.type('net.minecraftforge.coremod.api.ASMAPI');
+    var Opcodes = Java.type('org.objectweb.asm.Opcodes');
+    var TypeInsnNode = Java.type('org.objectweb.asm.tree.TypeInsnNode');
+    var InsnNode = Java.type('org.objectweb.asm.tree.InsnNode');
+    var MethodInsnNode = Java.type('org.objectweb.asm.tree.MethodInsnNode');
+
+    var marker = LASER_ARG6_MARKERS[classNode.name];
+    if (marker == null) {
+        ASMAPI.log('WARN', 'TravelFix: fixLaserBeamEntity called on unrecognized class ' + classNode.name + ', skipping');
+        return;
+    }
+
+    var methods = classNode.methods;
+    for (var m = 0; m < methods.size(); m++) {
+        var method = methods.get(m);
+        var insns = method.instructions;
+        for (var i = 0; i < insns.size(); i++) {
+            var node = insns.get(i);
+            if (node.getOpcode() !== 183 || typeof node.owner !== 'string' || node.owner !== OLD_LASER
+                || node.name !== '<init>' || node.desc !== OLD_LASER_DESC) continue; // INVOKESPECIAL
+
+            // find the CLOSEST matching marker before this call...
+            var scan = node.getPrevious();
+            var found = null;
+            while (scan != null) {
+                if (scan.getOpcode() === marker.op && scan.var === marker.varIdx) {
+                    found = scan;
+                    break;
+                }
+                scan = scan.getPrevious();
+            }
+            if (found == null) {
+                ASMAPI.log('WARN', 'TravelFix: Laser_Beam_Entity arg6 marker not found in ' + classNode.name + ', skipping this call site');
+                continue;
+            }
+
+            // ...then walk backward in repLen-sized steps as long as each
+            // step also lands on the same marker - this finds the FIRST of
+            // up to 3 repeated occurrences (true start of arg6), not just
+            // whichever one happens to be closest to the invokespecial.
+            for (var rep = 0; rep < 2; rep++) {
+                var candidate = found;
+                for (var s2 = 0; s2 < marker.repLen && candidate != null; s2++) {
+                    candidate = candidate.getPrevious();
+                }
+                if (candidate != null && candidate.getOpcode() === marker.op && candidate.var === marker.varIdx) {
+                    found = candidate;
+                } else {
+                    break;
+                }
+            }
+
+            // walk forward marker.skip instructions to land right after
+            // arg8's last instruction (= right before arg9/float begins)
+            var afterArg8 = found;
+            for (var s = 0; s < marker.skip; s++) {
+                afterArg8 = afterArg8.getNext();
+            }
+
+            insns.insertBefore(found, new TypeInsnNode(Opcodes.NEW, VEC3_CLASS));
+            insns.insertBefore(found, new InsnNode(Opcodes.DUP));
+            insns.insert(afterArg8.getPrevious(), new MethodInsnNode(Opcodes.INVOKESPECIAL, VEC3_CLASS, '<init>', '(DDD)V', false));
+            node.desc = NEW_LASER_DESC;
+            ASMAPI.log('INFO', 'TravelFix: patched Laser_Beam_Entity ctor (Vec3 direction) in ' + classNode.name);
         }
     }
 }

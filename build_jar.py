@@ -1,9 +1,9 @@
 import zipfile, os
 
-OUT_JAR = "/home/admin/.local/share/FreesmLauncher/instances/1.20.1/minecraft/mods/travelfix-cataclysm-compat-1.0.1.jar"
-OLD_JAR = "/home/admin/.local/share/FreesmLauncher/instances/1.20.1/minecraft/mods/travelfix-cataclysm-compat-1.0.0.jar"
-CLASS_ROOT = "/home/admin/dev/travelfix-build/out"
-RES_ROOT = "/home/admin/dev/travelfix-build/resources"
+OUT_JAR = "/home/admin/.local/share/FreesmLauncher/instances/1.20.1/minecraft/mods/travelfix-cataclysm-compat-1.0.2.jar"
+OLD_JAR = "/home/admin/.local/share/FreesmLauncher/instances/1.20.1/minecraft/mods/travelfix-cataclysm-compat-1.0.1.jar"
+CLASS_ROOT = "/home/admin/dev/minecraft-modpack/travelfix-build/out"
+RES_ROOT = "/home/admin/dev/minecraft-modpack/travelfix-build/resources"
 
 if os.path.exists(OLD_JAR):
     os.remove(OLD_JAR)
