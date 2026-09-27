@@ -15,7 +15,10 @@ purely mechanical renames/signature changes on the Cataclysm side.
 
 ## What it fixes
 
-12 known broken references, in three categories:
+14 known broken references (12 from the original 1.0.0/1.0.1 release,
+plus 2 more found after publishing — both only showed up on right-click
+boss-weapon abilities, which 1.0.1's testing hadn't exercised), in six
+categories:
 
 1. **Plain renames** (particle "Options" classes, `Boltstrike_Entity` →
    `Bolt_strike_Entity`, `DungeonEyeItem` package move) — straightforward
@@ -34,8 +37,27 @@ purely mechanical renames/signature changes on the Cataclysm side.
    (`HarbingerLightFire`, `HarbingerHealingMultiplier`) — no renamed
    equivalent exists anymore, so reads of these fields are stubbed to safe
    defaults (`false` / `1.0`) instead of crashing.
+5. **`ModParticle.SANDSTORM` removed outright** (1.0.2) — right-click
+   charge-up with Scourge of the Sands (all 4 level variants) threw
+   `NoSuchFieldError`. No renamed equivalent exists; remapped to
+   `ModParticle.DESERT_GLYPH` instead — the same particle Cataclysm's own
+   `Ancient_Desert_Stele_Entity` uses, i.e. the entity this weapon's
+   ability is charging up to summon.
+6. **`Laser_Beam_Entity`'s 10-arg constructor removed** (1.0.2) — the
+   trailing 3 direction `double`s were collapsed into a single `Vec3`
+   (8-arg constructor). Broke right-click on Mechanized Wraithblade
+   (`NoSuchMethodError`) and, found by proactively scanning the whole T.O
+   jar for every other reference rather than waiting for separate bug
+   reports, 4 more call sites across 3 classes that hadn't crashed yet
+   but were carrying the same broken reference (Mechanized Exoskeleton
+   armor's two shoulder-lasers, Arcane Artillery Spell, Rapid Laser
+   Spell). Each call site computes the 3 direction doubles differently,
+   so each needed its own verified bytecode insertion point rather than
+   one generic fix — inserts `NEW Vec3`+`DUP` before the first direction
+   argument and `INVOKESPECIAL Vec3.<init>` right after the third,
+   collapsing them in place.
 
-All 12 target classes are marked `optional: true`, so this coremod is a
+All target classes are marked `optional: true`, so this coremod is a
 no-op (and harmless) if T.O Magic 'n Extras isn't installed.
 
 ## Why a coremod and not a datapack/config change
